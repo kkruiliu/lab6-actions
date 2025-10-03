@@ -1,4 +1,4 @@
-name: CI
+name: CI (Self-hosted)
 
 on:
   pull_request:
@@ -8,27 +8,39 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+
+    runs-on: self-hosted
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - name: Show runner context
+        run: |
+          echo "Runner name: ${RUNNER_NAME:-unknown}"
+          echo "Runner OS:   ${RUNNER_OS:-unknown}"
+          echo "Runner arch: ${RUNNER_ARCH:-unknown}"
+          echo "Machine uname:"
+          uname -a
+          echo "Python path:"
+          which python3 || true
+          echo "Python version:"
+          python3 --version
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python3 -m pip install --upgrade pip
+          pip3 install -r requirements.txt
 
-      - name: Run tests with coverage
+      - name: Run tests with coverage (≥70%)
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: |
-          python -m pytest -q --cov=prediction_pipeline_demo --cov-report=term-missing --cov-fail-under=50
-      
-      # TODO: Add a step here to run the demo pipeline end-to-end
-      # The goal is to execute prediction_pipeline_demo.py so CI logs show the model’s R^2 score.
+          python3 -m pytest -q \
+            --cov=prediction_pipeline_demo \
+            --cov-report=term-missing \
+            --cov-fail-under=70
+
+      - name: Run demo pipeline (print score)
+        run: |
+          python3 -m prediction_pipeline_demo
